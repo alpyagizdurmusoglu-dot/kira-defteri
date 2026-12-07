@@ -206,6 +206,14 @@ async function push(body){
   catch(e){busy=Math.max(0,busy-1);if(e.message!=='kod'){failed=true;S=JSON.parse(synced);save();render();if(openId&&$('ov').classList.contains('on')&&!$('pf'))detail(openId);toast('Kaydedilemedi, internet bağlantısını kontrol et')}}
   syncLine();
 }
+// birden çok kaydı sırayla gönder; aradaki cevaplar ekranı geri almasın diye sadece sonuncusu uygulanır
+async function pushMany(list){
+  if(!API||!list.length)return;
+  busy++;syncLine();let r;
+  try{for(const b of list){r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({k:code},b))}).then(x=>x.json());if(r&&r.error)break}busy--;accept(r)}
+  catch(e){busy=Math.max(0,busy-1);if(e.message!=='kod'){failed=true;toast('Bir kısmı kaydedilemedi, internet bağlantısını kontrol et');pull()}}
+  syncLine();
+}
 function askCode(wrong){
   openSheet('<div class="sh"><h2>Giriş kodu</h2></div><p style="color:var(--mute)">'+(wrong?'Kod yanlış görünüyor. ':'')+'Uygulamayı ilk kez açıyorsun. Sana verilen kodu yaz.</p><form id="cf"><label for="cin">Kod</label><input id="cin" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx"><button class="btn ok" type="submit">Devam</button></form>');
   $('cf').addEventListener('submit',e=>{e.preventDefault();const v=$('cin').value.trim().toLowerCase();if(!v)return;code=v;ls.set('kira-kod',v);close();pull()});
@@ -215,12 +223,15 @@ let ym=curYM,filter='all',openId=null,undoFn=null,tt=null;
 
 function status(p,m){
   if(S.pay[m]&&S.pay[m][p.id])return 'paid';
+  if(p.start&&m<p.start.slice(0,7))return 'none';
   if(p.vacant)return 'vacant';
   if(m<curYM)return 'late';
   if(m===curYM&&now.getDate()>p.day)return 'late';
   return 'due';
 }
-const ST={paid:['Ödendi','var(--ok)','var(--okbg)'],due:['Bekleniyor','var(--wait)','var(--waitbg)'],late:['Gecikti','var(--late)','var(--latebg)'],vacant:['Boş','var(--mute)','var(--line)']};
+const ST={paid:['Ödendi','var(--ok)','var(--okbg)'],due:['Bekleniyor','var(--wait)','var(--waitbg)'],late:['Gecikti','var(--late)','var(--latebg)'],vacant:['Boş','var(--mute)','var(--line)'],none:['Sözleşme öncesi','var(--mute)','var(--line)']};
+// sözleşme başından geçen aya kadar ödendi işaretlenmemiş aylar (en çok 24)
+function unpaidPast(p){const out=[];if(!p.start)return out;const s0=p.start.slice(0,7);let m=shift(curYM,-1);for(let i=0;i<24&&m>=s0;i++,m=shift(m,-1)){if(!(S.pay[m]&&S.pay[m][p.id]))out.push(m)}return out}
 function nextRaise(p){
   const s=pd(p.start);let d=new Date(now.getFullYear(),s.getMonth(),s.getDate());
   const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -232,8 +243,8 @@ function nextRaise(p){
 function render(){
   $('mlab').textContent=ymLabel(ym);
   const P=S.props,st=P.map(p=>status(p,ym));
-  const got=P.reduce((a,p,i)=>a+(st[i]==='paid'?p.rent:0),0),tot=P.reduce((a,p,i)=>a+(st[i]==='vacant'?0:p.rent),0);
-  const c={paid:0,due:0,late:0,vacant:0};st.forEach(s=>c[s]++);
+  const got=P.reduce((a,p,i)=>a+(st[i]==='paid'?p.rent:0),0),tot=P.reduce((a,p,i)=>a+(st[i]==='vacant'||st[i]==='none'?0:p.rent),0);
+  const c={paid:0,due:0,late:0,vacant:0,none:0};st.forEach(s=>c[s]++);
   $('slab').textContent=ymLabel(ym)+' · toplanan';
   $('sbig').innerHTML=tl(got)+' <small>/ '+tl(tot)+'</small>';
   const strip=$('strip');strip.style.setProperty('--n',Math.max(P.length,1));
@@ -242,11 +253,11 @@ function render(){
   $('leg').innerHTML='<span style="--c:var(--ok)">'+c.paid+' ödendi</span><span style="--c:color-mix(in srgb,var(--wait) 60%,var(--line))">'+c.due+' bekleniyor</span><span style="--c:var(--late)">'+c.late+' gecikti</span>'+(c.vacant?'<span style="--c:var(--line)">'+c.vacant+' boş</span>':'');
   const F=[['all','Tümü',P.length],['late','Geciken',c.late],['due','Bekleyen',c.due],['paid','Ödenen',c.paid]].concat(c.vacant?[['vacant','Boş',c.vacant]]:[]);
   $('chips').innerHTML=F.map(f=>'<button data-f="'+f[0]+'" aria-pressed="'+(filter===f[0])+'">'+f[1]+' '+f[2]+'</button>').join('');
-  const rank={late:0,due:1,paid:2,vacant:3};
+  const rank={late:0,due:1,paid:2,vacant:3,none:4};
   const rows=P.map((p,i)=>({p,s:st[i]})).filter(r=>filter==='all'||r.s===filter).sort((a,b)=>rank[a.s]-rank[b.s]||a.p.day-b.p.day);
   $('list').innerHTML=rows.length?rows.map(({p,s})=>{
     const t=ST[s],r=nextRaise(p);
-    const sub=p.vacant?'Kiracı yok':s==='paid'?esc(p.tenant):esc(p.tenant)+' · her ayın '+gun(p.day);
+    const sub=s==='none'?'Sözleşme '+fd(pd(p.start))+' başlıyor':p.vacant?'Kiracı yok':s==='paid'?esc(p.tenant):esc(p.tenant)+' · her ayın '+gun(p.day);
     return '<button class="row" data-id="'+esc(p.id)+'" style="--c:'+t[1]+';--cb:'+t[2]+'"><span class="bar"></span><span><h3>'+esc(p.name)+'</h3><p>'+sub+'</p></span><span class="r"><div class="amt">'+tl(p.rent)+'</div><span class="pill">'+t[0]+'</span>'+(r.days<=45&&!p.vacant?'<div class="flag">Artış '+(r.days===0?'bugün':r.days+' gün')+'</div>':'')+'</span></button>';
   }).join(''):'<div class="empty">Bu listede yer yok.</div>';
 }
@@ -268,7 +279,9 @@ function detail(id){
   openSheet(
     '<div class="sh"><div><h2>'+esc(p.name)+'</h2><div class="pill" style="--c:'+t[1]+';--cb:'+t[2]+'">'+ymLabel(ym)+': '+t[0]+'</div></div><button class="x" data-act="close" aria-label="Kapat">✕</button></div>'+
     '<div class="box"><div class="lab" style="color:var(--mute);font-size:15px">Aylık kira</div><div class="big">'+tl(p.rent)+'</div>'+
-    (s==='paid'?'<button class="btn sec" data-act="unpay">Ödemeyi geri al</button>':p.vacant?'<p class="vac">Şu an kirada değil. Kira beklenmiyor, toplama dahil değil.</p><button class="btn ok" data-act="newten">Yeni kiracı girdi</button>':'<button class="btn ok" data-act="pay">Ödendi olarak işaretle</button>')+'</div>'+
+    (s==='paid'?'<button class="btn sec" data-act="unpay">Ödemeyi geri al</button>':s==='none'?'<p class="vac">Bu ay sözleşme başlamadan önce, kira beklenmiyor.</p>':p.vacant?'<p class="vac">Şu an kirada değil. Kira beklenmiyor, toplama dahil değil.</p><button class="btn ok" data-act="newten">Yeni kiracı girdi</button>':'<button class="btn ok" data-act="pay">Ödendi olarak işaretle</button>')+'</div>'+
+    (()=>{const u=unpaidPast(p);if(!u.length)return '';const a=ymLabel(u[u.length-1]),b=ymLabel(u[0]);
+      return '<div class="box"><div style="font-weight:700">Geçmiş aylar</div><p class="vac">'+u.length+' ay ödendi olarak işaretlenmemiş'+(u.length>1?' ('+a+' – '+b+')':' ('+a+')')+'. Hepsi ödendiyse tek dokunuşla işaretle.</p><button class="btn sec" data-act="payall">'+u.length+' ayı ödendi işaretle</button></div>'})()+
     '<div class="box"><div class="kv"><span>'+(p.vacant?'Eski kiracı':'Kiracı')+'</span><b>'+esc(p.tenant)+'</b></div><div class="kv"><span>Telefon</span><b>'+esc(p.phone)+'</b></div><div class="kv"><span>Adres</span><b>'+esc(p.addr)+'</b></div><div class="kv"><span>Ödeme günü</span><b>Her ayın '+gun(p.day)+'</b></div></div>'+
     '<div class="two" style="margin-top:12px"><a class="btn sec" href="tel:+90'+esc(p.phone)+'">Ara</a><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/90'+esc(p.phone)+'?text='+encodeURIComponent(msg)+'">WhatsApp</a></div>'+
     '<div class="box"><div style="font-weight:700;margin-bottom:10px">Son 6 ay</div><div class="hist">'+hist+'</div></div>'+
@@ -305,6 +318,11 @@ $('sheet').addEventListener('click',e=>{
   if(act==='unpay'){setPaid(id,ym,0);const m=ym;toast('Ödeme geri alındı',()=>setPaid(id,m,1))}
   if(act==='edit')form(id);
   if(act==='newten')form(id,true);
+  if(act==='payall'){
+    const p=S.props.find(x=>x.id===id),list=unpaidPast(p);if(!list.length)return;
+    const setAll=v=>{list.forEach(m=>{S.pay[m]=S.pay[m]||{};if(v)S.pay[m][id]=1;else delete S.pay[m][id]});save();render();if(openId===id)detail(id);pushMany(list.map(m=>({op:'pay',id,ym:m,v:v?1:0})))};
+    setAll(1);toast(list.length+' ay ödendi işaretlendi',()=>setAll(0));
+  }
   if(act==='out'){a.outerHTML='<button class="btn del" data-act="out2">Emin misin? Boş olarak işaretle</button>'}
   if(act==='out2'){const p=S.props.find(x=>x.id===id);p.vacant=true;save();render();detail(id);push({op:'save',prop:p});toast(p.name+' boş olarak işaretlendi',()=>{p.vacant=false;save();render();if(openId===id)detail(id);push({op:'save',prop:p})})}
   if(act==='del'){a.outerHTML='<button class="btn del" data-act="del2" style="margin-top:0">Emin misin? Sil</button>'}
