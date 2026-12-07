@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kira Defteri</title>
+<meta name="claude:search" content="Telefon için sade bir kira takip uygulaması. Her dairenin bu ayki kirasının ödenip ödenmediği yeşil, sarı ve kırmızı renklerle görünür; tek dokunuşla ödendi işaretlenir, kiracı aranır veya WhatsApp ile hatırlatılır. Yıllık kira artışı hesaplanır. Ev sahibi kira defteri, kiracı takip listesi.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kira">
+<meta name="theme-color" content="#f2f3f7">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+/* VOICE everyday tool for a parent: calm, large, unmistakable
+   IDEA a landlord's paper rent ledger turned into a native iPhone screen
+   PICTURE month strip: one cell per property, filled green as rents arrive, with collected total
+   COLOUR white / near-black ink, deep blue brand, green paid, amber waiting, red late
+   TYPE system San Francisco (native feel), heavy weight for money
+   LAYOUT one column: month switcher, strip+total, filter, list; bottom sheets for detail */
+:root{color-scheme:light dark;--bg:light-dark(#f2f3f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#111318,#f2f2f5);--mute:light-dark(#6b7080,#9a9ca5);--line:light-dark(#e3e5ec,#2c2c30);--brand:light-dark(#1b3fd1,#6f8cff);--ok:light-dark(#14935a,#33c47a);--okbg:light-dark(#e3f6ec,#0f2f20);--wait:light-dark(#b26a00,#f0a838);--waitbg:light-dark(#fff3dc,#33260c);--late:light-dark(#d1293d,#ff5c6c);--latebg:light-dark(#fde6e8,#3a1217)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:620px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:18px 0 6px}
+h1{font-size:clamp(26px,7.5vw,34px);white-space:nowrap;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.mon{display:flex;align-items:center;gap:2px;background:var(--card);border-radius:14px;padding:4px}
+.mon button{width:44px;height:44px;border-radius:10px;font-size:22px;color:var(--brand)}
+.mon b{min-width:0;padding:0 2px;white-space:nowrap;text-align:center;font-size:16px}
+.demo{font-size:13px;color:var(--mute);margin:2px 0 14px}
+.sum{background:var(--card);border-radius:22px;padding:20px}
+.sum .lab{color:var(--mute);font-size:15px}
+.big{font-size:clamp(34px,10vw,46px);font-weight:800;letter-spacing:-.03em;line-height:1.05;white-space:nowrap}
+.big small{font-size:.45em;color:var(--mute);font-weight:600;letter-spacing:0}
+.strip{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px;margin:18px 0 14px}
+.strip i{height:46px;border-radius:8px;background:var(--line);position:relative}
+.strip i.paid{background:var(--ok)}.strip i.late{background:var(--late)}.strip i.due{background:color-mix(in srgb,var(--wait) 35%,var(--line))}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px}
+.legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.legend span::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--c)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:18px -16px 10px;padding:0 16px;scrollbar-width:none}
+.chips button{flex:none;height:40px;padding:0 16px;border-radius:20px;background:var(--card);font-size:16px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.list{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border-radius:18px;padding:14px 16px 14px 12px;text-align:left;width:100%}
+.row .bar{align-self:stretch;border-radius:3px;background:var(--c)}
+.row h3{margin:0;font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row p{margin:2px 0 0;color:var(--mute);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .r{text-align:right}
+.amt{font-weight:800;font-size:18px;white-space:nowrap}
+.pill{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:10px;font-size:13px;font-weight:700;white-space:nowrap;color:var(--c);background:var(--cb)}
+.flag{display:block;font-size:13px;font-weight:700;color:var(--brand);margin-top:3px}
+.empty{text-align:center;color:var(--mute);padding:40px 0}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));height:56px;padding:0 26px;border-radius:28px;background:var(--brand);color:#fff;font-weight:700;font-size:17px;box-shadow:0 6px 20px color-mix(in srgb,var(--brand) 40%,transparent)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:10;opacity:0;pointer-events:none;transition:opacity .2s}
+.ov.on{opacity:1;pointer-events:auto}
+.sheet{background:var(--bg);width:100%;max-width:620px;max-height:92%;overflow-y:auto;border-radius:24px 24px 0 0;padding:10px 18px calc(24px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .25s}
+.ov.on .sheet{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.sh h2{margin:0;font-size:26px;line-height:1.1;letter-spacing:-.02em}
+.x{width:44px;height:44px;border-radius:22px;background:var(--card);font-size:20px;flex:none}
+.box{background:var(--card);border-radius:18px;padding:16px;margin-top:12px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border:0}.kv span{color:var(--mute)}.kv b{text-align:right}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border-radius:16px;font-weight:700;font-size:17px;text-decoration:none;margin-top:10px}
+.btn.ok{background:var(--ok);color:#fff}.btn.sec{background:var(--card);color:var(--brand)}.btn.wa{background:#25d366;color:#05361a}.btn.del{background:var(--card);color:var(--late)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.two .btn{margin-top:0}
+.hist{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;text-align:center;font-size:13px;color:var(--mute)}
+.hist i{display:block;height:30px;border-radius:8px;margin-bottom:4px;background:var(--c)}
+label{display:block;font-size:15px;color:var(--mute);margin:12px 0 4px}
+input{width:100%;font:inherit;font-size:17px;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.inc{display:flex;gap:10px;align-items:end}.inc>div{flex:1}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:12px;opacity:0;pointer-events:none;transition:.2s;z-index:20;white-space:nowrap;font-size:16px}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{color:var(--brand);font-weight:700;padding:10px 12px;filter:brightness(1.6)}
+@media(prefers-reduced-motion:reduce){.ov,.sheet,.toast{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1>Kira Defteri</h1>
+    <div class="mon"><button id="prev" aria-label="Önceki ay">‹</button><b id="mlab"></b><button id="next" aria-label="Sonraki ay">›</button></div>
+  </div>
+  <p class="demo" id="sync">Yükleniyor…</p>
+  <section class="sum">
+    <div class="lab" id="slab"></div>
+    <div class="big" id="sbig"></div>
+    <div class="strip" id="strip"></div>
+    <div class="legend" id="leg"></div>
+  </section>
+  <div class="chips" id="chips"></div>
+  <div class="list" id="list"></div>
+</main>
+<button class="fab" id="add">+ Yer ekle</button>
+<div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Geri al</button></div>
+<script>
+{
+const KEY='kira-v1';
+const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const AYK=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tl=n=>new Intl.NumberFormat('tr-TR').format(Math.round(n))+' ₺';
+const now=new Date();
+const ymOf=(y,m)=>y+'-'+String(m+1).padStart(2,'0');
+const curYM=ymOf(now.getFullYear(),now.getMonth());
+const shift=(ym,d)=>{let [y,m]=ym.split('-').map(Number);m=m-1+d;y+=Math.floor(m/12);m=((m%12)+12)%12;return ymOf(y,m)};
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fd=d=>d.getDate()+' '+AY[d.getMonth()]+' '+d.getFullYear();
+const gun=n=>n+(n%10?[,"'i","'si","'ü","'ü","'i","'sı","'si","'i","'u"][n%10]:{10:"'u",20:"'si",30:"'u"}[n]||"");
+const ymLabel=ym=>{const [y,m]=ym.split('-').map(Number);return AY[m-1]+' '+y};
+
+function seed(){
+  const P=[
+    ['Kadıköy 1+1','Moda Cad. No:14 D:3','Ayşe Yılmaz','5321234501',18500,1,'2024-03-01'],
+    ['Kadıköy 2+1','Moda Cad. No:14 D:7','Mehmet Kaya','5321234502',24000,5,'2023-12-20'],
+    ['Ataşehir rezidans','Barbaros Mah. Kule 2 D:41','Zeynep Arslan','5321234503',32000,1,'2025-06-01'],
+    ['Maltepe dükkan','Bağdat Cad. No:410','Kaya Eczanesi','5321234504',41000,10,'2022-01-15'],
+    ['Üsküdar 3+1','Kuzguncuk Sk. No:8','Ali Demir','5321234505',27500,5,'2024-09-01'],
+    ['Bostancı 2+1','Emin Ali Paşa Cad. No:22 D:5','Elif Çelik','5321234506',23000,15,'2025-01-10'],
+    ['Pendik stüdyo','Batı Mah. No:3 D:1','Burak Şahin','5321234507',13500,1,'2024-12-28'],
+    ['Kartal 1+1','Yalı Cad. No:56 D:9','Selin Aydın','5321234508',16000,5,'2025-04-01'],
+    ['Göztepe 2+1','Tütüncü Mehmet Efendi Cad. No:12','Hakan Öztürk','5321234509',25500,1,'2023-08-01'],
+    ['Erenköy depo','Ethem Efendi Cad. No:70','Yıldız Lojistik','5321234510',19000,10,'2024-02-01'],
+    ['Suadiye 3+1','Plaj Yolu No:4 D:6','Deniz Koç','5321234511',38000,5,'2025-11-15'],
+    ['Fikirtepe 1+1','Dumlupınar Mah. No:9 D:2','Murat Yıldız','5321234512',14500,15,'2024-07-01'],
+    ['Acıbadem 2+1','Acıbadem Cad. No:101 D:4','Canan Ekinci','5321234513',26000,1,'2025-12-20'],
+    ['Caddebostan ofis','Bağdat Cad. No:280 K:2','Arda Mimarlık','5321234514',45000,10,'2023-05-01']
+  ].map((r,i)=>({id:'p'+(i+1),name:r[0],addr:r[1],tenant:r[2],phone:r[3],rent:r[4],day:r[5],start:r[6]}));
+  const pay={};
+  for(let k=1;k<=6;k++){const ym=shift(curYM,-k);pay[ym]={};P.forEach((p,i)=>{if(!(k===1&&i===7)&&!(k===2&&i===11))pay[ym][p.id]=1})}
+  pay[curYM]={};['p1','p3','p7','p9','p13','p2','p5'].forEach(id=>pay[curYM][id]=1);
+  return {props:P,pay};
+}
+// Google Apps Script web uygulamasının adresi. Boşsa uygulama örnek verilerle deneme modunda çalışır.
+const API='https://script.google.com/macros/s/AKfycbz36IKpd4Qv05ttXweHl8yrBI9UjhVSuzHqP1jTcgxj5SmDKSW1x1LpJMdwxmK9UJEnMA/exec';
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let code=ls.get('kira-kod')||'';
+{const m=location.hash.match(/k=([\w-]+)/);if(m){code=m[1];ls.set('kira-kod',code)}}
+function load(){try{const s=JSON.parse(ls.get(API?'kira-cache':KEY));if(s&&s.props)return s}catch(e){}return API?{props:[],pay:{}}:seed()}
+let S=load(),busy=0,lastAt=null,failed=false,synced=JSON.stringify(S);
+function save(){ls.set(API?'kira-cache':KEY,JSON.stringify(S))}
+const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+function syncLine(){
+  const el=$('sync');
+  if(!API){el.textContent='Deneme sürümü: bilgiler örnektir, değişiklikler sadece bu telefonda kalır.';return}
+  el.style.color=failed?'var(--late)':'';
+  el.textContent=busy?'Kaydediliyor…':failed?'Bağlantı yok · tekrar denemek için dokun':lastAt?'Güncel · '+hm(lastAt):'Yükleniyor…';
+}
+function accept(r){
+  if(r&&r.error==='kod'){code='';ls.set('kira-kod','');askCode(true);throw new Error('kod')}
+  if(!r||!r.props)throw new Error('veri');
+  S={props:r.props,pay:r.pay||{}};synced=JSON.stringify(S);save();lastAt=new Date();failed=false;render();if(openId&&$('ov').classList.contains('on')&&!$('pf'))detail(openId);
+}
+async function pull(){
+  if(!API||!code||busy)return;
+  try{const r=await fetch(API+'?k='+encodeURIComponent(code)).then(x=>x.json());accept(r)}
+  catch(e){if(e.message!=='kod'){failed=true}}
+  syncLine();
+}
+async function push(body){
+  if(!API)return;
+  busy++;syncLine();
+  try{const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({k:code},body))}).then(x=>x.json());busy--;accept(r)}
+  catch(e){busy=Math.max(0,busy-1);if(e.message!=='kod'){failed=true;S=JSON.parse(synced);save();render();if(openId&&$('ov').classList.contains('on')&&!$('pf'))detail(openId);toast('Kaydedilemedi, internet bağlantısını kontrol et')}}
+  syncLine();
+}
+function askCode(wrong){
+  openSheet('<div class="sh"><h2>Giriş kodu</h2></div><p style="color:var(--mute)">'+(wrong?'Kod yanlış görünüyor. ':'')+'Uygulamayı ilk kez açıyorsun. Sana verilen kodu yaz.</p><form id="cf"><label for="cin">Kod</label><input id="cin" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx"><button class="btn ok" type="submit">Devam</button></form>');
+  $('cf').addEventListener('submit',e=>{e.preventDefault();const v=$('cin').value.trim().toLowerCase();if(!v)return;code=v;ls.set('kira-kod',v);close();pull()});
+}
+
+let ym=curYM,filter='all',openId=null,undoFn=null,tt=null;
+
+function status(p,m){
+  if(S.pay[m]&&S.pay[m][p.id])return 'paid';
+  if(m<curYM)return 'late';
+  if(m===curYM&&now.getDate()>p.day)return 'late';
+  return 'due';
+}
+const ST={paid:['Ödendi','var(--ok)','var(--okbg)'],due:['Bekleniyor','var(--wait)','var(--waitbg)'],late:['Gecikti','var(--late)','var(--latebg)']};
+function nextRaise(p){
+  const s=pd(p.start);let d=new Date(now.getFullYear(),s.getMonth(),s.getDate());
+  const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(d<t0)d=new Date(now.getFullYear()+1,s.getMonth(),s.getDate());
+  return {d,days:Math.round((d-t0)/864e5)};
+}
+
+function render(){
+  $('mlab').textContent=ymLabel(ym);
+  const P=S.props,st=P.map(p=>status(p,ym));
+  const got=P.reduce((a,p,i)=>a+(st[i]==='paid'?p.rent:0),0),tot=P.reduce((a,p)=>a+p.rent,0);
+  const c={paid:0,due:0,late:0};st.forEach(s=>c[s]++);
+  $('slab').textContent=ymLabel(ym)+' · toplanan';
+  $('sbig').innerHTML=tl(got)+' <small>/ '+tl(tot)+'</small>';
+  const strip=$('strip');strip.style.setProperty('--n',Math.max(P.length,1));
+  const order=P.map((p,i)=>[p,st[i]]).sort((a,b)=>'paid due late'.indexOf(a[1])-'paid due late'.indexOf(b[1]));
+  strip.innerHTML=order.map(([p,s])=>'<i class="'+s+'" title="'+esc(p.name)+'"></i>').join('');
+  $('leg').innerHTML='<span style="--c:var(--ok)">'+c.paid+' ödendi</span><span style="--c:color-mix(in srgb,var(--wait) 60%,var(--line))">'+c.due+' bekleniyor</span><span style="--c:var(--late)">'+c.late+' gecikti</span>';
+  const F=[['all','Tümü',P.length],['late','Geciken',c.late],['due','Bekleyen',c.due],['paid','Ödenen',c.paid]];
+  $('chips').innerHTML=F.map(f=>'<button data-f="'+f[0]+'" aria-pressed="'+(filter===f[0])+'">'+f[1]+' '+f[2]+'</button>').join('');
+  const rank={late:0,due:1,paid:2};
+  const rows=P.map((p,i)=>({p,s:st[i]})).filter(r=>filter==='all'||r.s===filter).sort((a,b)=>rank[a.s]-rank[b.s]||a.p.day-b.p.day);
+  $('list').innerHTML=rows.length?rows.map(({p,s})=>{
+    const t=ST[s],r=nextRaise(p);
+    const sub=s==='paid'?esc(p.tenant):esc(p.tenant)+' · her ayın '+gun(p.day);
+    return '<button class="row" data-id="'+esc(p.id)+'" style="--c:'+t[1]+';--cb:'+t[2]+'"><span class="bar"></span><span><h3>'+esc(p.name)+'</h3><p>'+sub+'</p></span><span class="r"><div class="amt">'+tl(p.rent)+'</div><span class="pill">'+t[0]+'</span>'+(r.days<=45?'<div class="flag">Artış '+(r.days===0?'bugün':r.days+' gün')+'</div>':'')+'</span></button>';
+  }).join(''):'<div class="empty">Bu listede yer yok.</div>';
+}
+
+function toast(msg,fn){
+  $('tmsg').textContent=msg;undoFn=fn;$('tundo').style.display=fn?'':'none';
+  $('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4000);
+}
+function setPaid(id,m,v){S.pay[m]=S.pay[m]||{};if(v)S.pay[m][id]=1;else delete S.pay[m][id];save();render();if(openId===id)detail(id);push({op:'pay',id,ym:m,v:v?1:0})}
+
+function openSheet(html){$('sheet').innerHTML='<div class="grab"></div>'+html;$('ov').classList.add('on')}
+function close(){$('ov').classList.remove('on');openId=null}
+
+function detail(id){
+  const p=S.props.find(x=>x.id===id);if(!p)return close();openId=id;
+  const s=status(p,ym),t=ST[s],r=nextRaise(p);
+  const hist=[5,4,3,2,1,0].map(k=>{const m=shift(ym,-k),ss=status(p,m);return '<div><i style="--c:'+(ss==='paid'?'var(--ok)':ss==='late'?'var(--late)':'var(--line)')+'"></i>'+AYK[Number(m.split('-')[1])-1]+'</div>'}).join('');
+  const msg='Merhaba '+p.tenant+', '+ymLabel(ym)+' ayı kirası ('+tl(p.rent)+') henüz bize ulaşmadı. Müsait olduğunuzda gönderebilirseniz sevinirim. İyi günler.';
+  openSheet(
+    '<div class="sh"><div><h2>'+esc(p.name)+'</h2><div class="pill" style="--c:'+t[1]+';--cb:'+t[2]+'">'+ymLabel(ym)+': '+t[0]+'</div></div><button class="x" data-act="close" aria-label="Kapat">✕</button></div>'+
+    '<div class="box"><div class="lab" style="color:var(--mute);font-size:15px">Aylık kira</div><div class="big">'+tl(p.rent)+'</div>'+
+    (s==='paid'?'<button class="btn sec" data-act="unpay">Ödemeyi geri al</button>':'<button class="btn ok" data-act="pay">Ödendi olarak işaretle</button>')+'</div>'+
+    '<div class="box"><div class="kv"><span>Kiracı</span><b>'+esc(p.tenant)+'</b></div><div class="kv"><span>Telefon</span><b>'+esc(p.phone)+'</b></div><div class="kv"><span>Adres</span><b>'+esc(p.addr)+'</b></div><div class="kv"><span>Ödeme günü</span><b>Her ayın '+gun(p.day)+'</b></div></div>'+
+    '<div class="two" style="margin-top:12px"><a class="btn sec" href="tel:+90'+esc(p.phone)+'">Ara</a><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/90'+esc(p.phone)+'?text='+encodeURIComponent(msg)+'">WhatsApp</a></div>'+
+    '<div class="box"><div style="font-weight:700;margin-bottom:10px">Son 6 ay</div><div class="hist">'+hist+'</div></div>'+
+    '<div class="box"><div class="kv"><span>Sözleşme başlangıcı</span><b>'+fd(pd(p.start))+'</b></div><div class="kv"><span>Sonraki artış</span><b>'+fd(r.d)+(r.days<=45?' ('+r.days+' gün)':'')+'</b></div>'+
+    '<div class="inc"><div><label for="rate">Artış oranı (%)</label><input id="rate" inputmode="decimal" placeholder="örn. 35"></div><button class="btn sec" style="width:auto;padding:0 18px" data-act="calc">Hesapla</button></div><div id="incout"></div>'+
+    '<p class="note">Konutta yasal üst sınır, son 12 aylık TÜFE ortalamasıdır.</p></div>'+
+    '<div class="two" style="margin-top:12px"><button class="btn sec" data-act="edit">Düzenle</button><button class="btn del" data-act="del">Sil</button></div>'
+  );
+}
+
+function form(id){
+  const p=id?S.props.find(x=>x.id===id):{name:'',addr:'',tenant:'',phone:'',rent:'',day:1,start:ymOf(now.getFullYear(),now.getMonth())+'-01'};
+  openId=id||null;
+  const f=(k,l,type,extra)=>'<label for="f_'+k+'">'+l+'</label><input id="f_'+k+'" type="'+type+'" value="'+esc(p[k])+'" '+(extra||'')+'>';
+  openSheet('<div class="sh"><h2>'+(id?'Yeri düzenle':'Yeni yer')+'</h2><button class="x" data-act="close" aria-label="Kapat">✕</button></div>'+
+    '<form id="pf">'+f('name','Kısa ad (örn. Kadıköy 1+1)','text','required')+f('tenant','Kiracı adı','text')+f('phone','Telefon (5xx…)','tel','inputmode="tel"')+f('rent','Aylık kira (₺)','text','inputmode="numeric" required')+f('day','Ödeme günü (ayın kaçı)','text','inputmode="numeric"')+f('start','Sözleşme başlangıcı','date')+f('addr','Adres','text')+
+    '<button class="btn ok" type="submit">Kaydet</button></form>');
+  $('pf').addEventListener('submit',e=>{
+    e.preventDefault();const v=k=>$('f_'+k).value.trim();
+    const rent=Number(v('rent').replace(/\D/g,''));if(!v('name')||!rent)return;
+    const d={name:v('name'),tenant:v('tenant'),phone:v('phone').replace(/\D/g,'').replace(/^90/,'').replace(/^0/,''),rent,day:Math.min(28,Math.max(1,Number(v('day'))||1)),start:v('start')||p.start,addr:v('addr')};
+    let np;if(id)np=Object.assign(S.props.find(x=>x.id===id),d);else S.props.push(np=Object.assign({id:'p'+Date.now()},d));
+    save();render();push({op:'save',prop:np});if(id)detail(id);else{close();toast(d.name+' eklendi')}
+  });
+}
+
+$('sheet').addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,id=openId;
+  if(act==='close')close();
+  if(act==='pay'){setPaid(id,ym,1);const m=ym;close();toast('Ödendi olarak işaretlendi',()=>setPaid(id,m,0))}
+  if(act==='unpay'){setPaid(id,ym,0);const m=ym;toast('Ödeme geri alındı',()=>setPaid(id,m,1))}
+  if(act==='edit')form(id);
+  if(act==='del'){a.outerHTML='<button class="btn del" data-act="del2" style="margin-top:0">Emin misin? Sil</button>'}
+  if(act==='del2'){const i=S.props.findIndex(x=>x.id===id),p=S.props[i];S.props.splice(i,1);save();render();close();push({op:'del',id});toast(p.name+' silindi',()=>{S.props.splice(i,0,p);save();render();push({op:'save',prop:p})})}
+  if(act==='calc'){
+    const p=S.props.find(x=>x.id===id),rt=parseFloat($('rate').value.replace(',','.'));if(!(rt>0))return;
+    const nr=Math.round(p.rent*(1+rt/100)/50)*50;
+    $('incout').innerHTML='<div class="kv"><span>Yeni kira</span><b>'+tl(nr)+'</b></div><button class="btn ok" data-act="apply" data-v="'+nr+'">Yeni kirayı kaydet</button>';
+  }
+  if(act==='apply'){const p=S.props.find(x=>x.id===id),old=p.rent;p.rent=Number(a.dataset.v);save();render();detail(id);push({op:'save',prop:p});toast('Kira '+tl(p.rent)+' oldu',()=>{p.rent=old;save();render();if(openId===id)detail(id);push({op:'save',prop:p})})}
+});
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov'&&!$('cf'))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('list').addEventListener('click',e=>{const r=e.target.closest('.row');if(r)detail(r.dataset.id)});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;render()}});
+$('prev').addEventListener('click',()=>{ym=shift(ym,-1);render()});
+$('next').addEventListener('click',()=>{if(ym<shift(curYM,1)){ym=shift(ym,1);render()}});
+$('add').addEventListener('click',()=>form(null));
+$('sync').addEventListener('click',()=>pull());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+setInterval(()=>{if(!document.hidden)pull()},60000);
+$('tundo').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.remove('on')});
+render();syncLine();
+if(API){if(code)pull();else askCode(false)}
+}
+</script>
+</body>
+</html>
