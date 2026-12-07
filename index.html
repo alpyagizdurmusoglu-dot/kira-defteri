@@ -28,7 +28,7 @@ body{font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Rob
 main{max-width:620px;margin:0 auto}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
-.top{display:flex;align-items:center;justify-content:space-between;padding:18px 0 6px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 0 6px}
 h1{font-size:clamp(26px,7.5vw,34px);white-space:nowrap;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
 .mon{display:flex;align-items:center;gap:2px;background:var(--card);border-radius:14px;padding:4px}
 .mon button{width:44px;height:44px;border-radius:10px;font-size:22px;color:var(--brand)}
@@ -40,7 +40,10 @@ h1{font-size:clamp(26px,7.5vw,34px);white-space:nowrap;line-height:1.05;letter-s
 .big small{font-size:.45em;color:var(--mute);font-weight:600;letter-spacing:0}
 .strip{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px;margin:18px 0 14px}
 .strip i{height:46px;border-radius:8px;background:var(--line);position:relative}
-.strip i.paid{background:var(--ok)}.strip i.late{background:var(--late)}.strip i.due{background:color-mix(in srgb,var(--wait) 35%,var(--line))}
+.strip i.paid{background:var(--ok)}.strip i.late{background:var(--late)}.strip i.due{background:color-mix(in srgb,var(--wait) 35%,var(--line))}.strip i.vacant{background:repeating-linear-gradient(135deg,var(--line) 0 5px,transparent 5px 9px);box-shadow:inset 0 0 0 1.5px var(--line)}
+.chk{display:flex;align-items:center;gap:12px;margin:16px 0 4px;font-size:17px;color:var(--ink)}
+.chk input{width:24px;height:24px;flex:none;accent-color:var(--brand)}
+.vac{color:var(--mute);margin:8px 0 0}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px}
 .legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .legend span::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--c)}
@@ -82,7 +85,25 @@ input{width:100%;font:inherit;font-size:17px;padding:13px 14px;border-radius:12p
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:12px;opacity:0;pointer-events:none;transition:.2s;z-index:20;white-space:nowrap;font-size:16px}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{color:var(--brand);font-weight:700;padding:10px 12px;filter:brightness(1.6)}
-@media(prefers-reduced-motion:reduce){.ov,.sheet,.toast{transition:none}}
+.foot{text-align:center;margin:22px 0 0}
+.foot button{color:var(--mute);font-size:15px;padding:12px;text-decoration:underline}
+.lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+.lock.on{display:flex}
+.lock img{width:64px;height:64px;border-radius:15px}
+.lock h2{margin:0;font-size:22px;font-weight:700;text-align:center}
+.lock .msg{min-height:22px;margin:-8px 0 0;color:var(--mute);font-size:15px;text-align:center}
+.lock .msg.err{color:var(--late)}
+.dots{display:flex;gap:18px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink)}
+.dots i.f{background:var(--ink)}
+.dots.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-10px)}50%{transform:translateX(10px)}75%{transform:translateX(-6px)}}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:16px 24px;margin-top:8px}
+.pad button{width:76px;height:76px;border-radius:50%;background:var(--card);font-size:30px;font-weight:500}
+.pad button:active{background:var(--line)}
+.pad .ghost{background:none;font-size:16px;color:var(--mute)}
+.forgot{color:var(--brand);font-size:15px;padding:10px}
+@media(prefers-reduced-motion:reduce){.ov,.sheet,.toast{transition:none}.dots.shake{animation:none}}
 </style>
 </head>
 <body>
@@ -100,7 +121,16 @@ input{width:100%;font:inherit;font-size:17px;padding:13px 14px;border-radius:12p
   </section>
   <div class="chips" id="chips"></div>
   <div class="list" id="list"></div>
+  <div class="foot"><button id="chpin">PIN'i değiştir</button></div>
 </main>
+<div class="lock" id="lock" role="dialog" aria-modal="true" aria-labelledby="ltitle">
+  <img src="icon-192.png" alt="">
+  <h2 id="ltitle">PIN'ini gir</h2>
+  <p class="msg" id="lmsg"></p>
+  <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+  <div class="pad" id="pad"></div>
+  <button class="forgot" id="forgot">PIN'i unuttum</button>
+</div>
 <button class="fab" id="add">+ Yer ekle</button>
 <div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Geri al</button></div>
@@ -185,37 +215,39 @@ let ym=curYM,filter='all',openId=null,undoFn=null,tt=null;
 
 function status(p,m){
   if(S.pay[m]&&S.pay[m][p.id])return 'paid';
+  if(p.vacant)return 'vacant';
   if(m<curYM)return 'late';
   if(m===curYM&&now.getDate()>p.day)return 'late';
   return 'due';
 }
-const ST={paid:['Ödendi','var(--ok)','var(--okbg)'],due:['Bekleniyor','var(--wait)','var(--waitbg)'],late:['Gecikti','var(--late)','var(--latebg)']};
+const ST={paid:['Ödendi','var(--ok)','var(--okbg)'],due:['Bekleniyor','var(--wait)','var(--waitbg)'],late:['Gecikti','var(--late)','var(--latebg)'],vacant:['Boş','var(--mute)','var(--line)']};
 function nextRaise(p){
   const s=pd(p.start);let d=new Date(now.getFullYear(),s.getMonth(),s.getDate());
   const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   if(d<t0)d=new Date(now.getFullYear()+1,s.getMonth(),s.getDate());
+  const first=new Date(s.getFullYear()+1,s.getMonth(),s.getDate());if(d<first)d=first; // ilk artış sözleşmenin 1. yılında
   return {d,days:Math.round((d-t0)/864e5)};
 }
 
 function render(){
   $('mlab').textContent=ymLabel(ym);
   const P=S.props,st=P.map(p=>status(p,ym));
-  const got=P.reduce((a,p,i)=>a+(st[i]==='paid'?p.rent:0),0),tot=P.reduce((a,p)=>a+p.rent,0);
-  const c={paid:0,due:0,late:0};st.forEach(s=>c[s]++);
+  const got=P.reduce((a,p,i)=>a+(st[i]==='paid'?p.rent:0),0),tot=P.reduce((a,p,i)=>a+(st[i]==='vacant'?0:p.rent),0);
+  const c={paid:0,due:0,late:0,vacant:0};st.forEach(s=>c[s]++);
   $('slab').textContent=ymLabel(ym)+' · toplanan';
   $('sbig').innerHTML=tl(got)+' <small>/ '+tl(tot)+'</small>';
   const strip=$('strip');strip.style.setProperty('--n',Math.max(P.length,1));
-  const order=P.map((p,i)=>[p,st[i]]).sort((a,b)=>'paid due late'.indexOf(a[1])-'paid due late'.indexOf(b[1]));
+  const order=P.map((p,i)=>[p,st[i]]).sort((a,b)=>'paid due late vacant'.indexOf(a[1])-'paid due late vacant'.indexOf(b[1]));
   strip.innerHTML=order.map(([p,s])=>'<i class="'+s+'" title="'+esc(p.name)+'"></i>').join('');
-  $('leg').innerHTML='<span style="--c:var(--ok)">'+c.paid+' ödendi</span><span style="--c:color-mix(in srgb,var(--wait) 60%,var(--line))">'+c.due+' bekleniyor</span><span style="--c:var(--late)">'+c.late+' gecikti</span>';
-  const F=[['all','Tümü',P.length],['late','Geciken',c.late],['due','Bekleyen',c.due],['paid','Ödenen',c.paid]];
+  $('leg').innerHTML='<span style="--c:var(--ok)">'+c.paid+' ödendi</span><span style="--c:color-mix(in srgb,var(--wait) 60%,var(--line))">'+c.due+' bekleniyor</span><span style="--c:var(--late)">'+c.late+' gecikti</span>'+(c.vacant?'<span style="--c:var(--line)">'+c.vacant+' boş</span>':'');
+  const F=[['all','Tümü',P.length],['late','Geciken',c.late],['due','Bekleyen',c.due],['paid','Ödenen',c.paid]].concat(c.vacant?[['vacant','Boş',c.vacant]]:[]);
   $('chips').innerHTML=F.map(f=>'<button data-f="'+f[0]+'" aria-pressed="'+(filter===f[0])+'">'+f[1]+' '+f[2]+'</button>').join('');
-  const rank={late:0,due:1,paid:2};
+  const rank={late:0,due:1,paid:2,vacant:3};
   const rows=P.map((p,i)=>({p,s:st[i]})).filter(r=>filter==='all'||r.s===filter).sort((a,b)=>rank[a.s]-rank[b.s]||a.p.day-b.p.day);
   $('list').innerHTML=rows.length?rows.map(({p,s})=>{
     const t=ST[s],r=nextRaise(p);
-    const sub=s==='paid'?esc(p.tenant):esc(p.tenant)+' · her ayın '+gun(p.day);
-    return '<button class="row" data-id="'+esc(p.id)+'" style="--c:'+t[1]+';--cb:'+t[2]+'"><span class="bar"></span><span><h3>'+esc(p.name)+'</h3><p>'+sub+'</p></span><span class="r"><div class="amt">'+tl(p.rent)+'</div><span class="pill">'+t[0]+'</span>'+(r.days<=45?'<div class="flag">Artış '+(r.days===0?'bugün':r.days+' gün')+'</div>':'')+'</span></button>';
+    const sub=p.vacant?'Kiracı yok':s==='paid'?esc(p.tenant):esc(p.tenant)+' · her ayın '+gun(p.day);
+    return '<button class="row" data-id="'+esc(p.id)+'" style="--c:'+t[1]+';--cb:'+t[2]+'"><span class="bar"></span><span><h3>'+esc(p.name)+'</h3><p>'+sub+'</p></span><span class="r"><div class="amt">'+tl(p.rent)+'</div><span class="pill">'+t[0]+'</span>'+(r.days<=45&&!p.vacant?'<div class="flag">Artış '+(r.days===0?'bugün':r.days+' gün')+'</div>':'')+'</span></button>';
   }).join(''):'<div class="empty">Bu listede yer yok.</div>';
 }
 
@@ -236,28 +268,31 @@ function detail(id){
   openSheet(
     '<div class="sh"><div><h2>'+esc(p.name)+'</h2><div class="pill" style="--c:'+t[1]+';--cb:'+t[2]+'">'+ymLabel(ym)+': '+t[0]+'</div></div><button class="x" data-act="close" aria-label="Kapat">✕</button></div>'+
     '<div class="box"><div class="lab" style="color:var(--mute);font-size:15px">Aylık kira</div><div class="big">'+tl(p.rent)+'</div>'+
-    (s==='paid'?'<button class="btn sec" data-act="unpay">Ödemeyi geri al</button>':'<button class="btn ok" data-act="pay">Ödendi olarak işaretle</button>')+'</div>'+
-    '<div class="box"><div class="kv"><span>Kiracı</span><b>'+esc(p.tenant)+'</b></div><div class="kv"><span>Telefon</span><b>'+esc(p.phone)+'</b></div><div class="kv"><span>Adres</span><b>'+esc(p.addr)+'</b></div><div class="kv"><span>Ödeme günü</span><b>Her ayın '+gun(p.day)+'</b></div></div>'+
+    (s==='paid'?'<button class="btn sec" data-act="unpay">Ödemeyi geri al</button>':p.vacant?'<p class="vac">Şu an kirada değil. Kira beklenmiyor, toplama dahil değil.</p><button class="btn ok" data-act="newten">Yeni kiracı girdi</button>':'<button class="btn ok" data-act="pay">Ödendi olarak işaretle</button>')+'</div>'+
+    '<div class="box"><div class="kv"><span>'+(p.vacant?'Eski kiracı':'Kiracı')+'</span><b>'+esc(p.tenant)+'</b></div><div class="kv"><span>Telefon</span><b>'+esc(p.phone)+'</b></div><div class="kv"><span>Adres</span><b>'+esc(p.addr)+'</b></div><div class="kv"><span>Ödeme günü</span><b>Her ayın '+gun(p.day)+'</b></div></div>'+
     '<div class="two" style="margin-top:12px"><a class="btn sec" href="tel:+90'+esc(p.phone)+'">Ara</a><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/90'+esc(p.phone)+'?text='+encodeURIComponent(msg)+'">WhatsApp</a></div>'+
     '<div class="box"><div style="font-weight:700;margin-bottom:10px">Son 6 ay</div><div class="hist">'+hist+'</div></div>'+
     '<div class="box"><div class="kv"><span>Sözleşme başlangıcı</span><b>'+fd(pd(p.start))+'</b></div><div class="kv"><span>Sonraki artış</span><b>'+fd(r.d)+(r.days<=45?' ('+r.days+' gün)':'')+'</b></div>'+
     '<div class="inc"><div><label for="rate">Artış oranı (%)</label><input id="rate" inputmode="decimal" placeholder="örn. 35"></div><button class="btn sec" style="width:auto;padding:0 18px" data-act="calc">Hesapla</button></div><div id="incout"></div>'+
     '<p class="note">Konutta yasal üst sınır, son 12 aylık TÜFE ortalamasıdır.</p></div>'+
-    '<div class="two" style="margin-top:12px"><button class="btn sec" data-act="edit">Düzenle</button><button class="btn del" data-act="del">Sil</button></div>'
+    (p.vacant?'':'<button class="btn sec" data-act="out">Kiracı çıktı</button>')+
+    '<div class="two" style="margin-top:10px"><button class="btn sec" data-act="edit">Düzenle</button><button class="btn del" data-act="del">Sil</button></div>'
   );
 }
 
-function form(id){
-  const p=id?S.props.find(x=>x.id===id):{name:'',addr:'',tenant:'',phone:'',rent:'',day:1,start:ymOf(now.getFullYear(),now.getMonth())+'-01'};
+function form(id,fresh){
+  let p=id?S.props.find(x=>x.id===id):{name:'',addr:'',tenant:'',phone:'',rent:'',day:1,start:ymOf(now.getFullYear(),now.getMonth())+'-01'};
+  if(fresh)p=Object.assign({},p,{tenant:'',phone:'',vacant:false,start:ymOf(now.getFullYear(),now.getMonth())+'-'+String(now.getDate()).padStart(2,'0')});
   openId=id||null;
   const f=(k,l,type,extra)=>'<label for="f_'+k+'">'+l+'</label><input id="f_'+k+'" type="'+type+'" value="'+esc(p[k])+'" '+(extra||'')+'>';
-  openSheet('<div class="sh"><h2>'+(id?'Yeri düzenle':'Yeni yer')+'</h2><button class="x" data-act="close" aria-label="Kapat">✕</button></div>'+
+  openSheet('<div class="sh"><h2>'+(fresh?'Yeni kiracı':id?'Yeri düzenle':'Yeni yer')+'</h2><button class="x" data-act="close" aria-label="Kapat">✕</button></div>'+
     '<form id="pf">'+f('name','Kısa ad (örn. Kadıköy 1+1)','text','required')+f('tenant','Kiracı adı','text')+f('phone','Telefon (5xx…)','tel','inputmode="tel"')+f('rent','Aylık kira (₺)','text','inputmode="numeric" required')+f('day','Ödeme günü (ayın kaçı)','text','inputmode="numeric"')+f('start','Sözleşme başlangıcı','date')+f('addr','Adres','text')+
+    '<label class="chk"><input type="checkbox" id="f_vacant"'+(p.vacant?' checked':'')+'> Şu an boş (kirada değil)</label>'+
     '<button class="btn ok" type="submit">Kaydet</button></form>');
   $('pf').addEventListener('submit',e=>{
     e.preventDefault();const v=k=>$('f_'+k).value.trim();
     const rent=Number(v('rent').replace(/\D/g,''));if(!v('name')||!rent)return;
-    const d={name:v('name'),tenant:v('tenant'),phone:v('phone').replace(/\D/g,'').replace(/^90/,'').replace(/^0/,''),rent,day:Math.min(28,Math.max(1,Number(v('day'))||1)),start:v('start')||p.start,addr:v('addr')};
+    const d={name:v('name'),tenant:v('tenant'),phone:v('phone').replace(/\D/g,'').replace(/^90/,'').replace(/^0/,''),rent,day:Math.min(28,Math.max(1,Number(v('day'))||1)),start:v('start')||p.start,addr:v('addr'),vacant:$('f_vacant').checked};
     let np;if(id)np=Object.assign(S.props.find(x=>x.id===id),d);else S.props.push(np=Object.assign({id:'p'+Date.now()},d));
     save();render();push({op:'save',prop:np});if(id)detail(id);else{close();toast(d.name+' eklendi')}
   });
@@ -269,6 +304,9 @@ $('sheet').addEventListener('click',e=>{
   if(act==='pay'){setPaid(id,ym,1);const m=ym;close();toast('Ödendi olarak işaretlendi',()=>setPaid(id,m,0))}
   if(act==='unpay'){setPaid(id,ym,0);const m=ym;toast('Ödeme geri alındı',()=>setPaid(id,m,1))}
   if(act==='edit')form(id);
+  if(act==='newten')form(id,true);
+  if(act==='out'){a.outerHTML='<button class="btn del" data-act="out2">Emin misin? Boş olarak işaretle</button>'}
+  if(act==='out2'){const p=S.props.find(x=>x.id===id);p.vacant=true;save();render();detail(id);push({op:'save',prop:p});toast(p.name+' boş olarak işaretlendi',()=>{p.vacant=false;save();render();if(openId===id)detail(id);push({op:'save',prop:p})})}
   if(act==='del'){a.outerHTML='<button class="btn del" data-act="del2" style="margin-top:0">Emin misin? Sil</button>'}
   if(act==='del2'){const i=S.props.findIndex(x=>x.id===id),p=S.props[i];S.props.splice(i,1);save();render();close();push({op:'del',id});toast(p.name+' silindi',()=>{S.props.splice(i,0,p);save();render();push({op:'save',prop:p})})}
   if(act==='calc'){
@@ -289,6 +327,51 @@ $('sync').addEventListener('click',()=>pull());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
 setInterval(()=>{if(!document.hidden)pull()},60000);
 $('tundo').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.remove('on')});
+// ---- PIN kilidi: her telefon kendi 4 haneli PIN'ini belirler, 5 dk arka planda kalınca tekrar sorar ----
+const LOCK_MS=5*60*1000;
+let pinMode='enter',pinBuf='',pinFirst='',hiddenAt=0;
+async function hashPin(p){
+  const salt=ls.get('kira-pin-salt')||(()=>{const s=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');ls.set('kira-pin-salt',s);return s})();
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+p));
+  return Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function lockUI(title,msg,err){
+  $('ltitle').textContent=title;$('lmsg').textContent=msg||'';$('lmsg').className='msg'+(err?' err':'');
+  [...$('dots').children].forEach((d,i)=>d.classList.toggle('f',i<pinBuf.length));
+  $('forgot').textContent=pinMode==='change'?'Vazgeç':'PIN\'i unuttum';$('forgot').style.display=pinMode==='set'?'none':'';
+}
+function showLock(mode){
+  pinMode=mode;pinBuf='';pinFirst='';$('lock').classList.add('on');
+  if(mode==='enter')lockUI('PIN\'ini gir');
+  else lockUI(mode==='set'?'Bir PIN belirle':'Yeni PIN belirle','Uygulamayı açarken sorulacak 4 rakam');
+}
+function shake(){const d=$('dots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')}
+async function pinDone(){
+  if(pinMode==='enter'){
+    if(await hashPin(pinBuf)===ls.get('kira-pin')){$('lock').classList.remove('on');pinBuf='';return}
+    pinBuf='';shake();lockUI('PIN\'ini gir','Yanlış PIN, tekrar dene',true);return;
+  }
+  if(!pinFirst){pinFirst=pinBuf;pinBuf='';lockUI('PIN\'i tekrar gir','Doğrulamak için aynı 4 rakam');return}
+  if(pinBuf!==pinFirst){pinFirst='';pinBuf='';shake();lockUI(pinMode==='set'?'Bir PIN belirle':'Yeni PIN belirle','İki PIN aynı değil, baştan başla',true);return}
+  ls.set('kira-pin',await hashPin(pinBuf));pinBuf='';pinFirst='';$('lock').classList.remove('on');toast('PIN kaydedildi');
+}
+function pinKey(k){
+  if(k==='del'){pinBuf=pinBuf.slice(0,-1)}
+  else if(pinBuf.length<4){pinBuf+=k}
+  lockUI($('ltitle').textContent,$('lmsg').className.includes('err')?'':$('lmsg').textContent);
+  if(pinBuf.length===4)setTimeout(pinDone,120);
+}
+$('pad').innerHTML=['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k===''?'<span></span>':k==='del'?'<button class="ghost" data-k="del" aria-label="Sil">Sil</button>':'<button data-k="'+k+'">'+k+'</button>').join('');
+$('pad').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)pinKey(b.dataset.k)});
+document.addEventListener('keydown',e=>{if(!$('lock').classList.contains('on'))return;if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('del')});
+$('forgot').addEventListener('click',()=>pinMode==='change'?($('lock').classList.remove('on'),pinBuf=''):lockUI('PIN\'ini gir','Uygulamayı ana ekrandan silip size gönderilen linkten yeniden ekle. Bilgiler kaybolmaz.'));
+$('chpin').addEventListener('click',()=>showLock('change'));
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hiddenAt=Date.now()}
+  else if(ls.get('kira-pin')&&hiddenAt&&Date.now()-hiddenAt>LOCK_MS&&!$('lock').classList.contains('on'))showLock('enter');
+});
+showLock(ls.get('kira-pin')?'enter':'set');
+
 render();syncLine();
 if(API){if(code)pull();else askCode(false)}
 }
